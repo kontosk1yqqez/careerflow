@@ -326,7 +326,7 @@
     if (!rows.length) return `<div class="card empty"><b>Нічого не знайдено</b>Спробуйте змінити фільтри або пошуковий запит.</div>`;
     return `
       <div class="card table-wrap"><table class="table">
-        <thead><tr><th>Вакансія та компанія</th><th class="hide-m">Дата відгуку</th><th class="hide-m">Статус</th>${compact ? '' : '<th class="hide-m">Останнє оновлення</th>'}<th></th></tr></thead>
+        <thead><tr><th>Вакансія та компанія</th><th class="hide-m">Дата відгуку</th><th class="hide-m">Статус</th>${compact ? '' : '<th class="hide-m">Останнє оновлення</th>'}<th><span class="sr-only">Дія</span></th></tr></thead>
         <tbody>
           ${rows.map((a) => `
             <tr data-act="open-app" data-id="${a.id}">
@@ -515,9 +515,9 @@
       </div>
       <div class="section-head"><h2>Ваш план розвитку</h2><a class="link" href="#/skills">Усі рекомендації →</a></div>
       <div class="grid g3">
-        <div class="card plan-card"><div class="top"><span class="chip blue">Пріоритет: високий</span>2 тижні</div><h4>Поглибте UX-дослідження</h4><p>Проведіть 3 інтерв'ю та опишіть висновки в одному кейсі портфоліо.</p><a class="link" href="#/skills">Переглянути матеріали →</a></div>
-        <div class="card plan-card"><div class="top"><span class="chip blue">Практичне завдання</span>1 тиждень</div><h4>Попрактикуйте дизайн-системи</h4><p>Створіть бібліотеку компонентів у Figma з варіантами та змінними.</p><a class="link" href="#/skills">До плану розвитку →</a></div>
-        <div class="card plan-card"><div class="top"><span class="chip blue">Кар'єрна порада</span>3–5 днів</div><h4>Підсильте портфоліо</h4><p>Додайте адаптивний кейс із поясненням рішень і результатами тестів.</p><a class="link" href="#/resume/edit">Оновити портфоліо →</a></div>
+        <div class="card plan-card"><div class="top"><span class="chip blue">Пріоритет: високий</span>2 тижні</div><h3>Поглибте UX-дослідження</h3><p>Проведіть 3 інтерв'ю та опишіть висновки в одному кейсі портфоліо.</p><a class="link" href="#/skills">Переглянути матеріали →</a></div>
+        <div class="card plan-card"><div class="top"><span class="chip blue">Практичне завдання</span>1 тиждень</div><h3>Попрактикуйте дизайн-системи</h3><p>Створіть бібліотеку компонентів у Figma з варіантами та змінними.</p><a class="link" href="#/skills">До плану розвитку →</a></div>
+        <div class="card plan-card"><div class="top"><span class="chip blue">Кар'єрна порада</span>3–5 днів</div><h3>Підсильте портфоліо</h3><p>Додайте адаптивний кейс із поясненням рішень і результатами тестів.</p><a class="link" href="#/resume/edit">Оновити портфоліо →</a></div>
       </div>
       <div class="footer-note"><span>Оцінку сформовано на основі вашого резюме та вимог вакансії. Остаточне рішення ухвалює роботодавець.</span></div>`;
     return shell('vacancies', crumb(['Вакансії', '#/vacancies'], 'Аналіз відповідності'), body);
@@ -710,8 +710,8 @@
       </div>
       <div class="section-head"><h2>На чому зосередитися</h2></div>
       <div class="grid g2">
-        <div class="card card-pad focus"><span class="tag-label orange">Високий пріоритет</span><h4>UX-дослідження</h4><p>Проводьте інтерв'ю та перевіряйте гіпотези на реальних користувачах.</p><div class="bar orange"><i style="width:45%"></i></div><span class="muted small">Поточний рівень · 45%</span></div>
-        <div class="card card-pad focus"><span class="tag-label orange">Практичне завдання</span><h4>Дизайн-системи</h4><p>Поглибте роботу з компонентами, варіантами та змінними у Figma.</p><div class="bar orange"><i style="width:60%"></i></div><span class="muted small">Поточний рівень · 60%</span></div>
+        <div class="card card-pad focus"><span class="tag-label orange">Високий пріоритет</span><h3>UX-дослідження</h3><p>Проводьте інтерв'ю та перевіряйте гіпотези на реальних користувачах.</p><div class="bar orange"><i style="width:45%"></i></div><span class="muted small">Поточний рівень · 45%</span></div>
+        <div class="card card-pad focus"><span class="tag-label orange">Практичне завдання</span><h3>Дизайн-системи</h3><p>Поглибте роботу з компонентами, варіантами та змінними у Figma.</p><div class="bar orange"><i style="width:60%"></i></div><span class="muted small">Поточний рівень · 60%</span></div>
       </div>
       <div class="section-head"><h2>Рекомендовані курси</h2></div>
       <div class="grid g3">
@@ -721,7 +721,7 @@
           const btn = st === 'progress'
             ? `<button class="btn btn-primary btn-block" data-act="course" data-id="${c.id}">Продовжити курс</button>`
             : `<button class="btn btn-outline btn-block" data-act="course" data-id="${c.id}">${c.id === 3 ? 'Переглянути курс' : 'Почати навчання'}</button>`;
-          return `<div class="card course"><span class="tag-label blue">${c.tag}</span><h4>${c.title}</h4><span class="muted">${c.meta}</span><div class="state">${label}</div>${btn}</div>`;
+          return `<div class="card course"><span class="tag-label blue">${c.tag}</span><h3>${c.title}</h3><span class="muted">${c.meta}</span><div class="state">${label}</div>${btn}</div>`;
         }).join('')}
       </div>
       <div class="section-head"><h2>Ваш план розвитку</h2></div>
@@ -747,14 +747,14 @@
         <h1>${title}</h1>
         <p>Знаходьте роботу, розвивайте навички та впевнено рухайтеся до своєї мети.</p>
         <ol><li><span>01</span>Вакансії, що відповідають вашим навичкам</li><li><span>02</span>Резюме та всі відгуки в одному місці</li><li><span>03</span>Персональний план професійного розвитку</li></ol>
-        ${vacancyCard(byId(1))}
+        ${vacancyCard(byId(1)).replace('<h3>', '<h2 class="vac-title">').replace('</h3>', '</h2>')}
       </section>`;
   }
   function authShell(switchLink, promo, form) {
     return `
       <div class="auth">
         <header class="auth-top"><a class="logo" href="#/login"><span class="logo-mark">${icon('logo')}</span>CareerFlow</a>${switchLink}</header>
-        <div class="auth-body">${promo}<div class="auth-form">${form}</div></div>
+        <main class="auth-body" id="main" tabindex="-1">${promo}<div class="auth-form">${form}</div></main>
         <footer class="auth-foot">© 2026 CareerFlow<br>Умови використання · Конфіденційність · Допомога</footer>
       </div>`;
   }
