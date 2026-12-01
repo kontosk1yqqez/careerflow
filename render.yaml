@@ -1,0 +1,38 @@
+# Render Blueprint: API (Node.js) + PostgreSQL database.
+# Render dashboard -> New -> Blueprint -> pick this repository.
+services:
+  - type: web
+    name: careerflow-api
+    runtime: node
+    plan: free
+    rootDir: server
+    buildCommand: npm install --omit=optional
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: careerflow-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ALLOWED_ORIGIN
+        sync: false        # your Netlify URL, e.g. https://careerflow.netlify.app
+      - key: EMAIL_PROVIDER
+        value: brevo
+      - key: BREVO_API_KEY
+        sync: false        # Brevo -> SMTP & API -> API keys
+      - key: EMAIL_FROM
+        sync: false        # e.g. CareerFlow <your.verified.sender@gmail.com>
+      - key: DEMO_EMAIL
+        sync: false        # optional demo account (already verified)
+      - key: DEMO_PASSWORD
+        sync: false
+
+databases:
+  - name: careerflow-db
+    plan: free
+    databaseName: careerflow
+    user: careerflow
