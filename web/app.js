@@ -139,7 +139,7 @@
 
   const state = {
     user: null,
-    saved: new Set(), apps: [], resume: {}, courses: {}, steps: [],
+    saved: new Set(), viewed: [], apps: [], resume: {}, courses: {}, steps: [],
     search: {}, tracker: {}, savedList: {}
   };
 
@@ -151,6 +151,7 @@
       Object.fromEntries(Object.keys(DEFAULT_RESUME).map((k) => [k, ''])),
       { first: u.first, last: u.last, email: u.email, expEnd: 'Дотепер', skills: [] });
     state.saved = new Set(d.saved || (demo ? [1, 2, 3, 4, 5, 6] : []));
+    state.viewed = d.viewed || (demo ? [1, 2, 3, 4, 5, 6, 7] : []);
     state.apps = d.apps || (demo ? DEFAULT_APPS : []);
     state.resume = Object.assign({}, demo ? DEFAULT_RESUME : blankResume, d.resume || {});
     state.courses = d.courses || (demo ? { 1: 'progress', 2: 'new', 3: 'new' } : { 1: 'new', 2: 'new', 3: 'new' });
@@ -178,7 +179,7 @@
     try {
       await api('/api/me/data', {
         method: 'PUT',
-        body: { saved: [...state.saved], apps: state.apps, resume: state.resume, courses: state.courses, steps: state.steps }
+        body: { saved: [...state.saved], viewed: state.viewed, apps: state.apps, resume: state.resume, courses: state.courses, steps: state.steps }
       });
     } catch (e) {
       if (e.status === 401) { logout(); toast('Сесія завершилась. Увійдіть знову.'); }
@@ -199,13 +200,22 @@
     return Math.min(100, Math.floor(filled * 7 + Math.min(r.skills.length, 10) * 1.5));
   };
 
+  // toast(message) or toast(message, { label: 'Скасувати', run: fn }) — action gives the user an "undo"
   let toastTimer;
-  function toast(msg) {
+  function toast(msg, action) {
     const el = document.getElementById('toast');
     el.textContent = msg;
+    el.classList.toggle('has-action', !!action);
+    if (action) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = action.label;
+      btn.addEventListener('click', () => { el.classList.remove('show'); action.run(); });
+      el.appendChild(btn);
+    }
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    toastTimer = setTimeout(() => el.classList.remove('show'), action ? 6000 : 2400);
   }
 
   function pager(total, page, perPage, action, flat) {
@@ -228,7 +238,7 @@
     return `
       <article class="card vac">
         <div class="vac-top">
-          <div class="letter">${esc(v.letter)}</div>
+          <div class="letter" aria-hidden="true">${esc(v.letter)}</div>
           <div><b>${esc(v.company)}</b><small>${esc(v.ago)}</small></div>
           <button class="save-btn ${on ? 'on' : ''}" data-act="save" data-id="${v.id}" aria-label="${on ? 'Прибрати зі збережених' : 'Зберегти'}" title="${on ? 'Прибрати зі збережених' : 'Зберегти'}">${icon('bookmark')}</button>
         </div>
@@ -266,12 +276,13 @@
     const r = state.resume;
     const initial = esc((r.first || 'О').charAt(0));
     return `
+      <a class="skip-link" href="#main" data-act="skip">Перейти до основного вмісту</a>
       <div class="layout">
-        <aside class="sidebar" aria-label="Навігація">
+        <aside class="sidebar" id="sidebar" aria-label="Бічна панель">
           <a class="logo" href="#/"><span class="logo-mark">${icon('logo')}</span>CareerFlow</a>
           <div class="nav-label">Особистий кабінет</div>
-          <nav class="nav">
-            ${NAV.map((n) => `<a href="${n.href}" class="${n.key === section ? 'active' : ''}">${icon(n.icon)}${n.label}</a>`).join('')}
+          <nav class="nav" aria-label="Основна навігація">
+            ${NAV.map((n) => `<a href="${n.href}" class="${n.key === section ? 'active' : ''}" ${n.key === section ? 'aria-current="page"' : ''}>${icon(n.icon)}${n.label}</a>`).join('')}
           </nav>
           <div class="profile-card">
             <div class="row"><span>Ваш профіль</span><span>${pct}%</span></div>
@@ -300,10 +311,10 @@
             <a class="avatar" href="#/resume" aria-label="Профіль">${initial}</a>
           </div>
           <nav class="m-tabs" aria-label="Мобільна навігація">
-            ${M_TABS.map((t) => `<a href="${t.href}" class="${t.key === section ? 'on' : ''}">${t.label}</a>`).join('')}
-            <button data-act="menu-open">Меню</button>
+            ${M_TABS.map((t) => `<a href="${t.href}" class="${t.key === section ? 'on' : ''}" ${t.key === section ? 'aria-current="page"' : ''}>${t.label}</a>`).join('')}
+            <button data-act="menu-open" aria-controls="sidebar" aria-expanded="false">Меню</button>
           </nav>
-          <main class="content">${body}</main>
+          <main class="content" id="main" tabindex="-1">${body}</main>
         </div>
       </div>`;
   }
@@ -319,7 +330,9 @@
         <tbody>
           ${rows.map((a) => `
             <tr data-act="open-app" data-id="${a.id}">
-              <td><div class="who"><div class="letter sm">${esc(a.letter)}</div><div><b>${esc(a.title)}</b><small>${esc(a.company)}</small><div class="m-status">${statusChip(a.status)}</div></div></div></td>
+              <td><div class="who"><div class="letter sm" aria-hidden="true">${esc(a.letter)}</div><div><b>${a.vid
+                ? `<a class="row-link" href="#/vacancy/${a.vid}">${esc(a.title)}</a>`
+                : `<button type="button" class="row-link" data-act="open-app" data-id="${a.id}">${esc(a.title)}</button>`}</b><small>${esc(a.company)}</small><div class="m-status">${statusChip(a.status)}</div></div></div></td>
               <td class="hide-m">${esc(a.date)}</td>
               <td class="hide-m">${statusChip(a.status)}</td>
               ${compact ? '' : `<td class="hide-m">${esc(a.updated)}</td>`}
@@ -338,9 +351,9 @@
         <span class="pill">${icon('calendar')}Останні 30 днів</span>
       </div>
       <div class="grid g3">
-        <div class="card stat"><div class="top">Переглянуті вакансії<span class="ico">${icon('eye')}</span></div><div class="bottom"><strong>128</strong><small>+24 за тиждень</small></div></div>
-        <a class="card stat" href="#/tracker"><div class="top">Надіслані відгуки<span class="ico">${icon('send')}</span></div><div class="bottom"><strong>${state.apps.length}</strong><small>+4 за тиждень</small></div></a>
-        <a class="card stat" href="#/saved"><div class="top">Збережені вакансії<span class="ico">${icon('bookmark')}</span></div><div class="bottom"><strong>${state.saved.size}</strong><small>+6 за тиждень</small></div></a>
+        <a class="card stat" href="#/vacancies"><div class="top">Переглянуті вакансії<span class="ico">${icon('eye')}</span></div><div class="bottom"><strong>${state.viewed.length}</strong><small>із ${VACANCIES.length} доступних</small></div></a>
+        <a class="card stat" href="#/tracker"><div class="top">Надіслані відгуки<span class="ico">${icon('send')}</span></div><div class="bottom"><strong>${state.apps.length}</strong><small>${state.apps.filter((a) => a.status === 'Співбесіда').length} на співбесіді</small></div></a>
+        <a class="card stat" href="#/saved"><div class="top">Збережені вакансії<span class="ico">${icon('bookmark')}</span></div><div class="bottom"><strong>${state.saved.size}</strong><small>${[...state.saved].filter((id) => !isApplied(id)).length} без відгуку</small></div></a>
       </div>
       <div class="section-head"><h2>Рекомендовані вакансії <span class="count">3</span></h2><a class="link" href="#/vacancies">Усі вакансії</a></div>
       <div class="grid g3">${recs.map((v) => vacancyCard(v, { apply: true, noMatch: true })).join('')}</div>
@@ -409,6 +422,7 @@
   function pageVacancy(id) {
     const v = byId(id);
     if (!v) return pageNotFound();
+    if (!state.viewed.includes(v.id)) { state.viewed.push(v.id); persist(); }
     const applied = isApplied(v.id);
     const on = state.saved.has(v.id);
     const body = `
@@ -417,9 +431,9 @@
         <a class="btn btn-outline" href="#/vacancies">${icon('left')}До пошуку вакансій</a>
       </div>
       <section class="card soft hero">
-        <div class="letter lg">${esc(v.letter)}</div>
+        <div class="letter lg" aria-hidden="true">${esc(v.letter)}</div>
         <div>
-          <h1>${esc(v.title)}</h1>
+          <h2 class="hero-title">${esc(v.title)}</h2>
           <div class="meta"><b>${esc(v.company)}</b>Опубліковано ${esc(v.ago)}</div>
           <div class="chips"><span class="chip blue">${esc(v.loc)}</span><span class="chip green">Повна зайнятість</span><span class="chip blue">${esc(v.level)}</span></div>
         </div>
@@ -556,16 +570,18 @@
         <div class="stack">
           <section class="card card-pad">
             <div class="resume-name">${esc(r.first)} ${esc(r.last)}</div>
-            <div class="resume-role">${esc(r.role)}</div>
-            <div class="muted small">${esc(r.city)} · Віддалено</div>
-            <div class="lines" style="margin:14px 0">${esc(r.email)}<br>${esc(r.phone)}<br>${esc(r.portfolio)}</div>
+            ${r.role ? `<div class="resume-role">${esc(r.role)}</div>` : `<p class="muted small" style="margin:10px 0">Бажану посаду ще не вказано. <a class="link" href="#/resume/edit">Заповнити резюме</a></p>`}
+            ${r.city ? `<div class="muted small">${esc(r.city)}</div>` : ''}
+            <div class="lines" style="margin:14px 0">${[r.email, r.phone, r.portfolio].filter(Boolean).map(esc).join('<br>')}</div>
             <div class="block-title">Про мене</div>
-            <p class="lines">${esc(r.about)}</p>
+            <p class="lines">${r.about ? esc(r.about) : '<span class="muted">Розкажіть коротко про себе в режимі редагування.</span>'}</p>
           </section>
           <section class="card card-pad">
             <div class="block-title">Досвід роботи</div>
-            <div class="lines"><b style="color:var(--text);font-weight:500">${esc(r.expRole)} · ${esc(r.expCompany)}</b><br><span class="muted">${esc(r.expStart)} — ${esc(r.expEnd.toLowerCase())}</span></div>
-            <div class="lines" style="margin-top:8px">${esc(r.expText).split('\n').filter(Boolean).map((l) => '• ' + l).join('<br>')}</div>
+            ${r.expRole || r.expCompany ? `
+            <div class="lines"><b style="color:var(--text);font-weight:500">${[r.expRole, r.expCompany].filter(Boolean).map(esc).join(' · ')}</b>${r.expStart ? `<br><span class="muted">${esc(r.expStart)} — ${esc((r.expEnd || 'дотепер').toLowerCase())}</span>` : ''}</div>
+            <div class="lines" style="margin-top:8px">${esc(r.expText).split('\n').filter(Boolean).map((l) => '• ' + l).join('<br>')}</div>`
+            : '<p class="lines muted">Досвід ще не додано. Навчальні проєкти теж рахуються.</p>'}
           </section>
           <section class="card card-pad">
             <div class="block-title">Освіта</div>
@@ -586,7 +602,7 @@
           <div class="card card-pad">
             <div class="block-title">Видимість резюме</div>
             <span class="chip blue">Відкрите для роботодавців</span>
-            <p class="muted small" style="margin:12px 0 14px;line-height:1.6">Оновлено сьогодні, 10:24<br>Мова резюме: українська</p>
+            <p class="muted small" style="margin:12px 0 14px;line-height:1.6">Зміни зберігаються автоматично<br>Мова резюме: українська</p>
             <a class="btn btn-outline btn-block" href="#/resume/edit">Налаштувати профіль</a>
           </div>
         </aside>
@@ -620,7 +636,7 @@
               ${f('school', 'Навчальний заклад', true)}${f('spec', 'Спеціальність')}${f('period', 'Період')}
             </div><button type="button" class="btn btn-outline btn-sm" style="margin-top:14px" data-act="soon">+ Додати освіту</button></section>
             <section class="card card-pad"><div class="block-title">Професійні навички</div>
-              <div class="chips">${r.skills.map((s, i) => `<button type="button" class="chip blue removable" data-act="rm-skill" data-i="${i}" title="Видалити">${esc(s)} ×</button>`).join('')}</div>
+              <div class="chips">${r.skills.map((s, i) => `<button type="button" class="chip blue removable" data-act="rm-skill" data-i="${i}" aria-label="Видалити навичку ${esc(s)}">${esc(s)} <span aria-hidden="true">×</span></button>`).join('')}</div>
               <div class="skill-add"><input class="input" id="skill-input" placeholder="Нова навичка" aria-label="Нова навичка"><button type="button" class="btn btn-outline btn-sm" data-act="add-skill">+ Додати</button></div>
             </section>
           </div>
@@ -744,7 +760,7 @@
   }
   const passField = (id, label, ph, autocomplete) => `<div class="field"><label for="${id}">${label}</label><div class="pass">
     <input class="input" id="${id}" name="${id}" type="password" placeholder="${ph}" autocomplete="${autocomplete}">
-    <button type="button" class="link" data-act="toggle-pass" data-for="${id}">Показати</button></div></div>`;
+    <button type="button" class="link" data-act="toggle-pass" data-for="${id}" aria-controls="${id}" aria-pressed="false">Показати</button></div></div>`;
 
   function pageLogin() {
     return authShell(`<a class="btn btn-outline btn-sm" href="#/register">Реєстрація</a>`, authPromo('Ваша наступна можливість — ближче.'), `
@@ -755,7 +771,7 @@
         ${passField('password', 'Пароль', 'Введіть пароль', 'current-password')}
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:10px;flex-wrap:wrap">
           <label class="check"><input type="checkbox" name="remember" checked> Запам'ятати мене</label><button type="button" class="link" data-act="soon">Забули пароль?</button></div>
-        <div class="error" id="form-error"></div>
+        <div class="error" id="form-error" role="alert" aria-live="assertive"></div>
         <button class="btn btn-primary btn-block" type="submit">Увійти</button>
       </form>
       <div class="or">Ще не маєте акаунта?</div>
@@ -777,7 +793,7 @@
         <p class="hint">Щонайменше 8 символів, великі літери та цифри.</p>
         ${passField('password2', 'Підтвердження пароля', 'Повторіть пароль', 'new-password')}
         <label class="check" style="margin-bottom:16px"><input type="checkbox" name="terms"> Я погоджуюся з Умовами використання та Політикою конфіденційності.</label>
-        <div class="error" id="form-error"></div>
+        <div class="error" id="form-error" role="alert" aria-live="assertive"></div>
         <button class="btn btn-primary btn-block" type="submit">Створити акаунт</button>
       </form>
       <div class="or">Уже маєте акаунт?</div>
@@ -793,7 +809,7 @@
       <form data-form="verify" novalidate>
         <div class="field"><label for="code">Код підтвердження</label>
           <input class="input code-input" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" autofocus></div>
-        <div class="error" id="form-error"></div>
+        <div class="error" id="form-error" role="alert" aria-live="assertive"></div>
         <button class="btn btn-primary btn-block" type="submit">Підтвердити</button>
       </form>
       <div class="or">Не отримали лист? Перевірте папку «Спам».</div>
@@ -851,6 +867,7 @@
     app.innerHTML = route();
     document.title = `CareerFlow — ${TITLES[currentPage()[0]] || 'Особистий кабінет'}`;
     window.scrollTo(0, keepScroll ? y : 0);
+    if (!keepScroll && !focusSel) { const h = app.querySelector('main h1, .auth-form h2'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }
     if (focusSel) {
       const el = app.querySelector(focusSel);
       if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) { /* select */ } }
@@ -904,8 +921,10 @@
     switch (act) {
       case 'save': {
         const n = Number(id);
-        if (state.saved.has(n)) { state.saved.delete(n); toast('Вакансію прибрано зі збережених'); }
-        else { state.saved.add(n); toast('Вакансію збережено'); }
+        if (state.saved.has(n)) {
+          state.saved.delete(n);
+          toast('Вакансію прибрано зі збережених', { label: 'Скасувати', run: () => { state.saved.add(n); persist(); render(true); } });
+        } else { state.saved.add(n); toast('Вакансію збережено'); }
         persist(); render(true); break;
       }
       case 'apply': apply(id); break;
@@ -922,8 +941,9 @@
       case 'reset-search': Object.assign(state.search, { q: '', loc: 'all', salary: 'all', level: 'all', page: 1 }); render(true); break;
       case 'kpi': state.tracker.status = state.tracker.status === el.dataset.status ? 'all' : el.dataset.status; state.tracker.page = 1; render(true); break;
       case 'tracker-order': state.tracker.order = state.tracker.order === 'old' ? 'new' : 'old'; render(true); break;
-      case 'menu-open': document.body.classList.add('menu-open'); break;
-      case 'menu-close': document.body.classList.remove('menu-open'); break;
+      case 'menu-open': document.body.classList.add('menu-open'); el.setAttribute('aria-expanded', 'true'); { const first = document.querySelector('.sidebar .nav a'); if (first) first.focus(); } break;
+      case 'menu-close': document.body.classList.remove('menu-open'); { const b = document.querySelector('[data-act="menu-open"]'); if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); } } break;
+      case 'skip': e.preventDefault(); { const m = document.getElementById('main'); if (m) m.focus(); } break;
       case 'notify': toast('Нове: Ajax Systems запросили вас на співбесіду'); break;
       case 'pdf': window.print(); break;
       case 'logout': logout(); toast('Ви вийшли з акаунта'); break;
@@ -934,6 +954,7 @@
         const show = input.type === 'password';
         input.type = show ? 'text' : 'password';
         el.textContent = show ? 'Сховати' : 'Показати';
+        el.setAttribute('aria-pressed', String(show));
         break;
       }
       case 'add-skill': addSkill(); break;

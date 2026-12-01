@@ -17,7 +17,7 @@ const ORIGINS = (process.env.ALLOWED_ORIGIN || '*').split(',').map((s) => s.trim
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PASSWORD_RE = /^(?=.*[A-ZА-ЯІЇЄҐ])(?=.*\d).{8,}$/;
-const DATA_KEYS = ['saved', 'apps', 'resume', 'courses', 'steps'];
+const DATA_KEYS = ['saved', 'viewed', 'apps', 'resume', 'courses', 'steps'];
 const CODE_TTL_MS = 15 * 60 * 1000;   // code lives 15 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000; // one email per minute
 const MAX_ATTEMPTS = 5;
