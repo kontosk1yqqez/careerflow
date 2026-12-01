@@ -281,7 +281,7 @@
           </div>
           <div class="user">
             <div class="avatar">${initial}</div>
-            <div><b>${esc(r.first)} ${esc(r.last)}</b><small>Шукачка роботи</small></div>
+            <div><b>${esc(r.first)} ${esc(r.last)}</b><small>Шукаю роботу</small></div>
             <button class="icon-btn" data-act="logout" title="Вийти" aria-label="Вийти" style="margin-left:auto;width:32px;height:32px">${icon('logout')}</button>
           </div>
         </aside>
